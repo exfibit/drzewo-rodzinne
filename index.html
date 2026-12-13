@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <title>Drzewo Genealogiczne Rodziny</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-sky: #f4f1ea;
+      --bg-meadow: #e4ebd8;
+      --ink: #2c241e;
+      --ink-soft: #5c4f42;
+      --panel-bg: rgba(255, 252, 245, 0.96);
+      --border-sketch: #4a3b2c;
+      --red-apple: #d9383a;
+      --green-apple: #3d9956;
+      --accent: #b5651d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: linear-gradient(180deg, #edf4f7 0%, var(--bg-sky) 65%, var(--bg-meadow) 100%);
+      color: var(--ink);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Rysunkowy pasek narzędzi u góry */
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .topbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      padding: 8px 14px;
+      border: 2px solid var(--border-sketch);
+      border-radius: 16px 6px 14px 8px / 8px 14px 6px 16px;
+      box-shadow: 3px 4px 0px rgba(74, 59, 44, 0.18);
+      pointer-events: auto;
+    }
+
+    .tree-title {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.4px;
+      margin-right: 6px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 50% 50% 45% 45%;
+      border: 1.5px solid var(--border-sketch);
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .dot.red { background: var(--red-apple); }
+    .dot.green { background: var(--green-apple); }
+
+    /* Wyszukiwarka */
+    .search-wrap {
+      position: relative;
+    }
+    .search-input {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 2px solid var(--border-sketch);
+      border-radius: 10px;
+      background: #fff;
+      width: 190px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+    .search-results {
+      position: absolute;
+      top: 110%;
+      left: 0;
+      width: 240px;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #fffcf5;
+      border: 2px solid var(--border-sketch);
+      border-radius: 12px;
+      box-shadow: 3px 4px 0 rgba(0,0,0,0.15);
+      display: none;
+      z-index: 200;
+    }
+    .search-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-bottom: 1px dashed #d6cbbd;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-item:hover { background: #f2e8d5; }
+
+    /* Przyciski */
+    .btn {
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border: 2px solid var(--border-sketch);
+      border-radius: 10px 4px 10px 4px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: #f5ecdc; transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: #3d9956; color: #fff; }
+    .btn-primary:hover { background: #318046; }
+    .btn-danger { background: #d9383a; color: #fff; }
+    .btn-danger:hover { background: #b82b2d; }
+    .btn-warn { background: #f3c65f; color: #2c241e; }
+
+    /* Pasek powiadomienia o niezapisanych zmianach na GitHub */
+    .sync-banner {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #fff3cd;
+      border: 2px solid var(--border-sketch);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 3px 4px 0 rgba(0,0,0,0.18);
+      max-width: 94vw;
+    }
+
+    /* Kontrolki przybliżania */
+    .zoom-controls {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .zoom-btn {
+      width: 40px;
+      height: 40px;
+      font-size: 1.2rem;
+      justify-content: center;
+      background: var(--panel-bg);
+      box-shadow: 2px 3px 0 rgba(74, 59, 44, 0.2);
+    }
+
+    /* Obszar płótna SVG */
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Interakcja jabłek */
+    .apple-group {
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+    .apple-group:hover .apple-body {
+      filter: brightness(1.07);
+    }
+    .apple-label {
+      font-family: 'Patrick Hand', cursive;
+      fill: #ffffff;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke fill;
+      stroke: rgba(44, 24, 16, 0.72);
+      stroke-width: 3.2px;
+      stroke-linejoin: round;
+    }
+    .apple-sublabel {
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      fill: #fff9eb;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke fill;
+      stroke: rgba(44, 24, 16, 0.75);
+      stroke-width: 2.8px;
+      stroke-linejoin: round;
+    }
+
+    @keyframes pulseHighlight {
+      0%, 100% { stroke: #ffd166; stroke-width: 6px; }
+      50% { stroke: #ff9f1c; stroke-width: 10px; }
+    }
+    .highlighted-apple .apple-outline {
+      animation: pulseHighlight 1s infinite;
+    }
+
+    /* Okno edycji / szczegółów osoby */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 36, 30, 0.45);
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      background: #fffcf5;
+      border: 3px solid var(--border-sketch);
+      border-radius: 18px 8px 16px 10px;
+      box-shadow: 6px 7px 0 rgba(44, 36, 30, 0.28);
+      width: 100%;
+      max-width: 430px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed #d6cbbd;
+      padding-bottom: 8px;
+    }
+    .modal-title {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 1.55rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fff;
+      border: 1.5px solid var(--border-sketch);
+      margin-bottom: 12px;
+    }
+    .badge.red { background: var(--red-apple); }
+    .badge.green { background: var(--green-apple); }
+
+    .section-box {
+      background: #f7f1e3;
+      border: 1.5px solid #cbbba6;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .section-box h4 {
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .form-input {
+      width: 100%;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border: 2px solid var(--border-sketch);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 680px) {
+      .tree-title { font-size: 1.2rem; }
+      .legend { display: none; }
+      .search-input { width: 140px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Górny pasek -->
+  <div class="topbar">
+    <div class="topbar-group">
+      <span class="tree-title" id="treeTitleDisplay">Drzewo Rodzinne</span>
+      <div class="legend">
+        <span><i class="dot red"></i>Linia krwi</span>
+        <span><i class="dot green"></i>Małżonek / Rodzina</span>
+      </div>
+    </div>
+
+    <div class="topbar-group">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Szukaj osoby..." autocomplete="off" />
+        <div id="searchResults" class="search-results"></div>
+      </div>
+      <button class="btn btn-primary" id="exportBtn" title="Pobierz plik data.json do wgrania na GitHub">💾 Pobierz data.json</button>
+    </div>
+  </div>
+
+  <!-- Pasek synchronizacji z GitHubem -->
+  <div class="sync-banner" id="syncBanner">
+    <span>✏️ Masz niezapisane na GitHubie zmiany lokalne.</span>
+    <button class="btn btn-primary" id="bannerExportBtn">Pobierz data.json</button>
+    <button class="btn" id="bannerResetBtn">Wczytaj wersję z GitHuba</button>
+  </div>
+
+  <!-- Przyciski zoomu -->
+  <div class="zoom-controls">
+    <button class="btn zoom-btn" id="zoomInBtn" title="Przybliż">+</button>
+    <button class="btn zoom-btn" id="zoomOutBtn" title="Oddal">−</button>
+    <button class="btn zoom-btn" id="fitBtn" title="Wyśrodkuj drzewo">⌖</button>
+  </div>
+
+  <!-- Główne płótno SVG -->
+  <div id="canvas-container">
+    <svg id="treeSvg">
+      <defs>
+        <!-- Filtr nadający rysunkowy charakter liniom drzewa -->
+        <filter id="sketchy" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="sketchy-apple" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+
+        <!-- Gradienty akwarelowe jabłek i pnia -->
+        <radialGradient id="redAppleGrad" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#ff6b6b" />
+          <stop offset="55%" stop-color="#d9383a" />
+          <stop offset="100%" stop-color="#9e1c20" />
+        </radialGradient>
+
+        <radialGradient id="greenAppleGrad" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#74d680" />
+          <stop offset="55%" stop-color="#3d9956" />
+          <stop offset="100%" stop-color="#226334" />
+        </radialGradient>
+
+        <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#5c3d28" />
+          <stop offset="45%" stop-color="#7a5236" />
+          <stop offset="100%" stop-color="#4e3220" />
+        </linearGradient>
+
+        <radialGradient id="canopyGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#8ab870" stop-opacity="0.28" />
+          <stop offset="70%" stop-color="#6a994e" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#6a994e" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <g id="viewport">
+        <g id="layer-canopy"></g>
+        <g id="layer-ground"></g>
+        <g id="layer-branches"></g>
+        <g id="layer-apples"></g>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Modal edycji osoby -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="modalPersonTitle">Osoba</span>
+        <button class="btn" id="closeModalBtn">✕</button>
+      </div>
+      <div id="modalBadge" class="badge red">Czerwone jabłko • Linia krwi</div>
+
+      <!-- Edycja danych -->
+      <div class="section-box">
+        <h4>✏️ Imię i nazwisko</h4>
+        <div class="form-row">
+          <input type="text" id="editFirstName" class="form-input" placeholder="Imię" />
+          <input type="text" id="editLastName" class="form-input" placeholder="Nazwisko (opcjonalnie)" />
+        </div>
+        <button class="btn btn-primary" id="saveNameBtn">Zapisz nazwę</button>
+      </div>
+
+      <!-- Dodawanie małżonka (tylko dla linii krwi) -->
+      <div class="section-box" id="addSpouseSection">
+        <h4>💚 Dodaj małżonka / partnera (zielone jabłko)</h4>
+        <div class="form-row">
+          <input type="text" id="spouseFirstName" class="form-input" placeholder="Imię małżonka" />
+          <input type="text" id="spouseLastName" class="form-input" placeholder="Nazwisko (opcjonalnie)" />
+        </div>
+        <button class="btn btn-primary" id="addSpouseBtn">+ Dodaj zielone jabłko</button>
+      </div>
+
+      <!-- Dodawanie dzieci -->
+      <div class="section-box">
+        <h4>🍎 Dodaj dzieci (czerwone jabłka powyżej)</h4>
+        <p class="hint">Możesz wpisać jedno imię lub <b>kilka imion po przecinku</b> (np. <i>Anna, Piotr, Maria</i>), aby dodać całe rodzeństwo naraz.</p>
+        <div class="form-row">
+          <input type="text" id="childrenNames" class="form-input" placeholder="Imię lub imiona po przecinku..." />
+        </div>
+        <div class="form-row">
+          <input type="text" id="childrenLastName" class="form-input" placeholder="Wspólne nazwisko (opcjonalnie)" />
+        </div>
+        <button class="btn btn-primary" id="addChildrenBtn">+ Dodaj do drzewa</button>
+      </div>
+
+      <!-- Zwijanie gałęzi i usuwanie -->
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button class="btn btn-warn" id="toggleCollapseBtn" style="display:none;">🌿 Zwiń / Rozwiń gałąź</button>
+        <button class="btn btn-danger" id="deletePersonBtn">🗑️ Usuń jabłko</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'family_apple_tree_v1';
+    const APPLE_W = 122;
+    const SPOUSE_GAP = 22;
+    const SIBLING_GAP = 46;
+    const LEVEL_HEIGHT = 215;
+
+    let remoteDataString = '';
+    let treeData = null;
+    let highlightedId = null;
+    let activeEditContext = null; // { node, spouseIndex (null if bloodline node), parentNode }
+
+    // Stan kamery (Pan & Zoom)
+    let transform = { x: window.innerWidth / 2, y: window.innerHeight - 170, scale: 0.9 };
+    let isDragging = false;
+    let dragMoved = false;
+    let dragStart = { x: 0, y: 0 };
+
+    const fallbackData = {
+      title: "Drzewo Naszej Rodziny",
+      root: {
+        id: "root-prababcia",
+        firstName: "Prababcia",
+        lastName: "(kliknij aby wpisać)",
+        collapsed: false,
+        spouses: [
+          {
+            id: "spouse-pradziadek",
+            firstName: "Pradziadek",
+            lastName: "(kliknij aby wpisać)"
+          }
+        ],
+        children: [
+          {
+            id: "child-babcia",
+            firstName: "Babcia",
+            lastName: "",
+            collapsed: false,
+            spouses: [
+              {
+                id: "spouse-dziadek",
+                firstName: "Dziadek",
+                lastName: ""
+              }
+            ],
+            children: []
+          }
+        ]
+      }
+    };
+
+    function uid(prefix = 'p') {
+      return prefix + '-' + Math.random().toString(36).substring(2, 9);
+    }
+
+    // Inicjalizacja danych z GitHuba (data.json) + obsługa kopii roboczej w localStorage
+    async function initData() {
+      let fetched = null;
+      try {
+        const res = await fetch('./data.json?t=' + Date.now());
+        if (res.ok) {
+          fetched = await res.json();
+          remoteDataString = JSON.stringify(fetched);
+        }
+      } catch (e) {
+        // Działa również lokalnie bez serwera
+      }
+
+      const localRaw = localStorage.getItem(STORAGE_KEY);
+      if (localRaw) {
+        try {
+          treeData = JSON.parse(localRaw);
+        } catch (e) {
+          treeData = fetched || structuredClone(fallbackData);
+        }
+      } else {
+        treeData = fetched || structuredClone(fallbackData);
+      }
+
+      normalizeNode(treeData.root);
+      document.getElementById('treeTitleDisplay').textContent = treeData.title || 'Drzewo Rodzinne';
+      checkSyncBanner();
+      renderTree();
+      fitTreeToScreen();
+    }
+
+    function normalizeNode(node) {
+      if (!node.id) node.id = uid('n');
+      if (!Array.isArray(node.spouses)) node.spouses = [];
+      node.spouses.forEach(s => { if (!s.id) s.id = uid('s'); });
+      if (!Array.isArray(node.children)) node.children = [];
+      node.children.forEach(normalizeNode);
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(treeData));
+      checkSyncBanner();
+    }
+
+    function checkSyncBanner() {
+      const banner = document.getElementById('syncBanner');
+      if (!remoteDataString) {
+        banner.style.display = 'none';
+        return;
+      }
+      const currentStr = JSON.stringify(treeData);
+      banner.style.display = (currentStr !== remoteDataString) ? 'flex' : 'none';
+    }
+
+    // --- ALGORYTM UKŁADU DRZEWA (OD DOŁU DO GÓRY) ---
+    function countDescendants(node) {
+      let count = 0;
+      for (const ch of node.children) {
+        count += 1 + (ch.spouses ? ch.spouses.length : 0) + countDescendants(ch);
+      }
+      return count;
+    }
+
+    function computeWidths(node) {
+      const numPeople = 1 + (node.spouses ? node.spouses.length : 0);
+      node._selfWidth = numPeople * APPLE_W + Math.max(0, numPeople - 1) * SPOUSE_GAP;
+
+      if (node.collapsed || !node.children || node.children.length === 0) {
+        node._childrenWidth = 0;
+        node._subtreeWidth = node._selfWidth;
+      } else {
+        let sum = 0;
+        node.children.forEach((ch, idx) => {
+          computeWidths(ch);
+          sum += ch._subtreeWidth + (idx > 0 ? SIBLING_GAP : 0);
+        });
+        node._childrenWidth = sum;
+        node._subtreeWidth = Math.max(node._selfWidth, sum);
+      }
+    }
+
+    function assignPositions(node, centerX, depth) {
+      const y = -depth * LEVEL_HEIGHT;
+      node._depth = depth;
+      node._y = y;
+
+      // Rozmieszczenie czerwonego jabłka oraz zielonych jabłek małżonków w poziomie
+      const startSelfX = centerX - node._selfWidth / 2 + APPLE_W / 2;
+      node._x = startSelfX;
+
+      node.spouses.forEach((sp, i) => {
+        sp._x = startSelfX + (i + 1) * (APPLE_W + SPOUSE_GAP);
+        sp._y = y;
+      });
+
+      // Punkt środkowy pary, z którego wyrastają gałęzie do dzieci
+      node._unionX = node.spouses.length > 0
+        ? (node._x + node.spouses[node.spouses.length - 1]._x) / 2
+        : node._x;
+
+      if (!node.collapsed && node.children.length > 0) {
+        let cursorX = centerX - node._childrenWidth / 2;
+        node.children.forEach(ch => {
+          const chCenter = cursorX + ch._subtreeWidth / 2;
+          assignPositions(ch, chCenter, depth + 1);
+          cursorX += ch._subtreeWidth + SIBLING_GAP;
+        });
+      }
+    }
+
+    // --- RYSOWANIE SVG ---
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function renderTree() {
+      const root = treeData.root;
+      computeWidths(root);
+      assignPositions(root, 0, 0);
+
+      const canopyLayer = document.getElementById('layer-canopy');
+      const groundLayer = document.getElementById('layer-ground');
+      const branchesLayer = document.getElementById('layer-branches');
+      const applesLayer = document.getElementById('layer-apples');
+
+      canopyLayer.innerHTML = '';
+      groundLayer.innerHTML = '';
+      branchesLayer.innerHTML = '';
+      applesLayer.innerHTML = '';
+
+      // 1. Ziemia, pagórek i główny pień pod prababcią i pradziadkiem
+      const trunkX = root._unionX;
+      const groundHill = createSvgEl('path', {
+        d: `M ${trunkX - 420} 185 Q ${trunkX} 125 ${trunkX + 420} 185 Z`,
+        fill: '#7aa65a',
+        stroke: '#3c5928',
+        'stroke-width': '2.5',
+        filter: 'url(#sketchy)'
+      });
+      groundLayer.appendChild(groundHill);
+
+      const trunkPath = createSvgEl('path', {
+        d: `M ${trunkX - 42} 165
+            Q ${trunkX - 24} 85 ${trunkX - 18} 10
+            L ${trunkX + 18} 10
+            Q ${trunkX + 24} 85 ${trunkX + 42} 165 Z`,
+        fill: 'url(#trunkGrad)',
+        stroke: '#3a2416',
+        'stroke-width': '3',
+        filter: 'url(#sketchy)'
+      });
+      groundLayer.appendChild(trunkPath);
+
+      // Kora na pniu (rysunkowe kreski)
+      const bark1 = createSvgEl('path', {
+        d: `M ${trunkX - 8} 145 Q ${trunkX - 4} 95 ${trunkX - 7} 45`,
+        fill: 'none', stroke: '#3a2416', 'stroke-width': '2', 'stroke-linecap': 'round', filter: 'url(#sketchy)'
+      });
+      const bark2 = createSvgEl('path', {
+        d: `M ${trunkX + 10} 150 Q ${trunkX + 6} 105 ${trunkX + 9} 60`,
+        fill: 'none', stroke: '#3a2416', 'stroke-width': '2', 'stroke-linecap': 'round', filter: 'url(#sketchy)'
+      });
+      groundLayer.appendChild(bark1);
+      groundLayer.appendChild(bark2);
+
+      // 2. Rekurencyjne rysowanie korony, gałęzi i jabłek
+      function drawNodeRecursive(node, parentNode) {
+        // Miękka akwarelowa chmura liści w tle każdego pokolenia od dzieci wzwyż
+        if (node._depth >= 1) {
+          const cloud = createSvgEl('circle', {
+            cx: node._unionX,
+            cy: node._y - 10,
+            r: Math.max(135, node._selfWidth * 0.72),
+            fill: 'url(#canopyGrad)'
+          });
+          canopyLayer.appendChild(cloud);
+        }
+
+        // Pozioma gałązka łącząca małżonków (czerwone <-> zielone jabłko)
+        if (node.spouses.length > 0) {
+          const lastSpouseX = node.spouses[node.spouses.length - 1]._x;
+          const coupleBranch = createSvgEl('line', {
+            x1: node._x,
+            y1: node._y + 4,
+            x2: lastSpouseX,
+            y2: node._y + 4,
+            stroke: '#5c3d28',
+            'stroke-width': '7',
+            'stroke-linecap': 'round',
+            filter: 'url(#sketchy)'
+          });
+          branchesLayer.appendChild(coupleBranch);
+
+          // Mały rysunkowy węzeł / serduszko między małżonkami
+          const midX = (node._x + node.spouses[0]._x) / 2;
+          const knot = createSvgEl('circle', {
+            cx: midX,
+            cy: node._y + 4,
+            r: '5',
+            fill: '#e63946',
+            stroke: '#3a2416',
+            'stroke-width': '1.8'
+          });
+          branchesLayer.appendChild(knot);
+        }
+
+        // Gałęzie prowadzące do dzieci
+        if (!node.collapsed && node.children.length > 0) {
+          const startX = node._unionX;
+          const startY = node._y - 6;
+          const thickness = Math.max(4, 13 - node._depth * 2);
+
+          node.children.forEach(ch => {
+            const endX = ch._x;
+            const endY = ch._y + 18;
+            const ctrlY1 = startY - LEVEL_HEIGHT * 0.45;
+            const ctrlY2 = endY + LEVEL_HEIGHT * 0.42;
+
+            const branch = createSvgEl('path', {
+              d: `M ${startX} ${startY} C ${startX} ${ctrlY1}, ${endX} ${ctrlY2}, ${endX} ${endY}`,
+              fill: 'none',
+              stroke: '#5c3d28',
+              'stroke-width': thickness,
+              'stroke-linecap': 'round',
+              filter: 'url(#sketchy)'
+            });
+            branchesLayer.appendChild(branch);
+
+            // Dekoracyjny rysunkowy listek w połowie gałęzi
+            const leafX = (startX + endX) / 2;
+            const leafY = (startY + endY) / 2;
+            const leafDir = endX >= startX ? 1 : -1;
+            const decorLeaf = createSvgEl('path', {
+              d: `M ${leafX} ${leafY} Q ${leafX + 16 * leafDir} ${leafY - 14} ${leafX + 26 * leafDir} ${leafY - 2} Q ${leafX + 14 * leafDir} ${leafY + 8} ${leafX} ${leafY} Z`,
+              fill: '#6a994e',
+              stroke: '#2d4722',
+              'stroke-width': '1.5',
+              filter: 'url(#sketchy-apple)'
+            });
+            branchesLayer.appendChild(decorLeaf);
+
+            drawNodeRecursive(ch, node);
+          });
+        }
+
+        // Rysuj czerwone jabłko (linia krwi)
+        const hiddenCount = node.collapsed ? countDescendants(node) : 0;
+        drawApple({
+          x: node._x,
+          y: node._y,
+          id: node.id,
+          firstName: node.firstName,
+          lastName: node.lastName,
+          isBlood: true,
+          hiddenCount,
+          onClick: () => openModal(node, null, parentNode)
+        }, applesLayer);
+
+        // Rysuj zielone jabłka (małżonkowie)
+        node.spouses.forEach((sp, idx) => {
+          drawApple({
+            x: sp._x,
+            y: sp._y,
+            id: sp.id,
+            firstName: sp.firstName,
+            lastName: sp.lastName,
+            isBlood: false,
+            hiddenCount: 0,
+            onClick: () => openModal(node, idx, parentNode)
+          }, applesLayer);
+        });
+      }
+
+      drawNodeRecursive(root, null);
+    }
+
+    function drawApple({ x, y, id, firstName, lastName, isBlood, hiddenCount, onClick }, container) {
+      const g = createSvgEl('g', {
+        class: 'apple-group' + (highlightedId === id ? ' highlighted-apple' : ''),
+        transform: `translate(${x}, ${y})`
+      });
+
+      // Ogonek jabłka
+      const stem = createSvgEl('path', {
+        d: 'M -2 -44 Q 2 -58 9 -61',
+        fill: 'none',
+        stroke: '#4a2e1b',
+        'stroke-width': '3.5',
+        'stroke-linecap': 'round'
+      });
+      g.appendChild(stem);
+
+      // Listek przy ogonku
+      const leaf = createSvgEl('path', {
+        d: 'M 2 -52 Q 18 -64 28 -52 Q 16 -43 2 -52 Z',
+        fill: '#588157',
+        stroke: '#2b3d2a',
+        'stroke-width': '1.6',
+        filter: 'url(#sketchy-apple)'
+      });
+      g.appendChild(leaf);
+
+      // Rysunkowy kształt jabłka (szeroki, by pomieścić imię i nazwisko)
+      const appleBody = createSvgEl('path', {
+        class: 'apple-body apple-outline',
+        d: `M 0 -41
+            C 22 -50, 56 -36, 54 2
+            C 52 34, 24 49, 0 43
+            C -24 49, -52 34, -54 2
+            C -56 -36, -22 -50, 0 -41 Z`,
+        fill: isBlood ? 'url(#redAppleGrad)' : 'url(#greenAppleGrad)',
+        stroke: '#2c1e16',
+        'stroke-width': '2.6',
+        filter: 'url(#sketchy-apple)'
+      });
+      g.appendChild(appleBody);
+
+      // Błysk akwarelowy na jabłku
+      const shine = createSvgEl('path', {
+        d: 'M -33 -20 Q -25 -32 -12 -30',
+        fill: 'none',
+        stroke: 'rgba(255,255,255,0.55)',
+        'stroke-width': '3.5',
+        'stroke-linecap': 'round'
+      });
+      g.appendChild(shine);
+
+      // Dopasowanie wielkości czcionki do długości imienia
+      const fName = (firstName || '').trim();
+      const lName = (lastName || '').trim();
+      const fSize = fName.length > 12 ? 15 : (fName.length > 9 ? 17.5 : 20);
+
+      const textFirst = createSvgEl('text', {
+        class: 'apple-label',
+        x: '0',
+        y: lName ? '-2' : '6',
+        'font-size': fSize
+      });
+      textFirst.textContent = fName;
+      g.appendChild(textFirst);
+
+      if (lName) {
+        const lSize = lName.length > 15 ? 11 : 12.5;
+        const textLast = createSvgEl('text', {
+          class: 'apple-sublabel',
+          x: '0',
+          y: '16',
+          'font-size': lSize
+        });
+        textLast.textContent = lName;
+        g.appendChild(textLast);
+      }
+
+      // Znacznik zwiniętej gałęzi (np. +8 osób)
+      if (hiddenCount > 0) {
+        const pill = createSvgEl('rect', {
+          x: '-24', y: '-68', width: '48', height: '20', rx: '10',
+          fill: '#ffd166', stroke: '#2c1e16', 'stroke-width': '1.8'
+        });
+        const pillTxt = createSvgEl('text', {
+          x: '0', y: '-54', 'text-anchor': 'middle',
+          'font-size': '11.5', 'font-weight': '700', fill: '#2c1e16'
+        });
+        pillTxt.textContent = `+${hiddenCount}`;
+        g.appendChild(pill);
+        g.appendChild(pillTxt);
+      }
+
+      g.addEventListener('click', (e) => {
+        if (dragMoved) return;
+        e.stopPropagation();
+        onClick();
+      });
+
+      container.appendChild(g);
+    }
+
+    // --- PANEL EDYCJI OSOBY ---
+    function openModal(node, spouseIndex, parentNode) {
+      activeEditContext = { node, spouseIndex, parentNode };
+      const isSpouse = spouseIndex !== null;
+      const person = isSpouse ? node.spouses[spouseIndex] : node;
+
+      document.getElementById('modalPersonTitle').textContent = `${person.firstName} ${person.lastName || ''}`.trim();
+      const badge = document.getElementById('modalBadge');
+      if (isSpouse) {
+        badge.className = 'badge green';
+        badge.textContent = 'Zielone jabłko • Małżonek / Rodzina';
+      } else {
+        badge.className = 'badge red';
+        badge.textContent = 'Czerwone jabłko • Linia krwi';
+      }
+
+      document.getElementById('editFirstName').value = person.firstName || '';
+      document.getElementById('editLastName').value = person.lastName || '';
+      document.getElementById('spouseFirstName').value = '';
+      document.getElementById('spouseLastName').value = '';
+      document.getElementById('childrenNames').value = '';
+      document.getElementById('childrenLastName').value = node.lastName && !node.lastName.startsWith('(') ? node.lastName : '';
+
+      // Sekcja dodawania małżonka widoczna tylko przy czerwonym jabłku
+      document.getElementById('addSpouseSection').style.display = isSpouse ? 'none' : 'block';
+
+      // Przycisk zwijania gałęzi (jeśli osoba ma dzieci)
+      const collapseBtn = document.getElementById('toggleCollapseBtn');
+      if (!isSpouse && node.children.length > 0) {
+        collapseBtn.style.display = 'inline-flex';
+        collapseBtn.textContent = node.collapsed ? '🌳 Rozwiń tę gałąź' : '🌿 Zwiń tę gałąź';
+      } else {
+        collapseBtn.style.display = 'none';
+      }
+
+      // Korzenia (Prababci) nie usuwamy, można tylko edytować
+      const delBtn = document.getElementById('deletePersonBtn');
+      delBtn.style.display = (!isSpouse && !parentNode) ? 'none' : 'inline-flex';
+
+      document.getElementById('modalBackdrop').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').style.display = 'none';
+      activeEditContext = null;
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    // Zapis imienia i nazwiska
+    document.getElementById('saveNameBtn').addEventListener('click', () => {
+      if (!activeEditContext) return;
+      const { node, spouseIndex } = activeEditContext;
+      const person = spouseIndex !== null ? node.spouses[spouseIndex] : node;
+      const f = document.getElementById('editFirstName').value.trim();
+      const l = document.getElementById('editLastName').value.trim();
+      if (!f) { alert('Wpisz przynajmniej imię.'); return; }
+      person.firstName = f;
+      person.lastName = l;
+      saveLocal();
+      renderTree();
+      closeModal();
+    });
+
+    // Dodawanie małżonka (zielone jabłko)
+    document.getElementById('addSpouseBtn').addEventListener('click', () => {
+      if (!activeEditContext) return;
+      const { node } = activeEditContext;
+      const f = document.getElementById('spouseFirstName').value.trim();
+      const l = document.getElementById('spouseLastName').value.trim();
+      if (!f) { alert('Wpisz imię małżonka/partnera.'); return; }
+      node.spouses.push({ id: uid('s'), firstName: f, lastName: l });
+      saveLocal();
+      renderTree();
+      closeModal();
+    });
+
+    // Dodawanie dzieci (pojedynczo lub po przecinku)
+    document.getElementById('addChildrenBtn').addEventListener('click', () => {
+      if (!activeEditContext) return;
+      const { node } = activeEditContext;
+      const rawNames = document.getElementById('childrenNames').value;
+      const sharedLast = document.getElementById('childrenLastName').value.trim();
+      const names = rawNames.split(',').map(s => s.trim()).filter(Boolean);
+      if (names.length === 0) { alert('Wpisz imię dziecka (lub kilka imion po przecinku).'); return; }
+
+      names.forEach(name => {
+        node.children.push({
+          id: uid('c'),
+          firstName: name,
+          lastName: sharedLast,
+          collapsed: false,
+          spouses: [],
+          children: []
+        });
+      });
+      node.collapsed = false;
+      saveLocal();
+      renderTree();
+      closeModal();
+    });
+
+    // Zwijanie / rozwijanie gałęzi
+    document.getElementById('toggleCollapseBtn').addEventListener('click', () => {
+      if (!activeEditContext) return;
+      activeEditContext.node.collapsed = !activeEditContext.node.collapsed;
+      saveLocal();
+      renderTree();
+      closeModal();
+    });
+
+    // Usuwanie osoby
+    document.getElementById('deletePersonBtn').addEventListener('click', () => {
+      if (!activeEditContext) return;
+      const { node, spouseIndex, parentNode } = activeEditContext;
+      if (!confirm('Czy na pewno usunąć tę osobę z drzewa?')) return;
+
+      if (spouseIndex !== null) {
+        node.spouses.splice(spouseIndex, 1);
+      } else if (parentNode) {
+        parentNode.children = parentNode.children.filter(ch => ch.id !== node.id);
+      }
+      saveLocal();
+      renderTree();
+      closeModal();
+    });
+
+    // --- WYSZUKIWARKA OSÓB ---
+    function collectAllPeople(node, ancestors = [], list = []) {
+      list.push({
+        id: node.id,
+        label: `${node.firstName} ${node.lastName || ''}`.trim(),
+        isBlood: true,
+        x: node._x,
+        y: node._y,
+        ancestors
+      });
+      node.spouses.forEach(sp => {
+        list.push({
+          id: sp.id,
+          label: `${sp.firstName} ${sp.lastName || ''}`.trim(),
+          isBlood: false,
+          x: sp._x,
+          y: sp._y,
+          ancestors
+        });
+      });
+      node.children.forEach(ch => collectAllPeople(ch, [...ancestors, node], list));
+      return list;
+    }
+
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      searchResults.innerHTML = '';
+      if (!q) { searchResults.style.display = 'none'; return; }
+
+      const all = collectAllPeople(treeData.root);
+      const matches = all.filter(p => p.label.toLowerCase().includes(q)).slice(0, 12);
+      if (matches.length === 0) {
+        searchResults.style.display = 'none';
+        return;
+      }
+
+      matches.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'search-item';
+        item.innerHTML = `<i class="dot ${m.isBlood ? 'red' : 'green'}"></i><span>${m.label}</span>`;
+        item.addEventListener('click', () => {
+          // Jeśli osoba była w zwiniętej gałęzi, rozwiń ją
+          m.ancestors.forEach(a => { a.collapsed = false; });
+          highlightedId = m.id;
+          renderTree();
+          // Przelicz współrzędne po ewentualnym rozwinięciu
+          const updated = collectAllPeople(treeData.root).find(p => p.id === m.id);
+          if (updated) focusOnPoint(updated.x, updated.y, 1.15);
+          searchResults.style.display = 'none';
+          searchInput.value = '';
+        });
+        searchResults.appendChild(item);
+      });
+      searchResults.style.display = 'block';
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrap')) searchResults.style.display = 'none';
+    });
+
+    // --- EKSPORT DO data.json DLA GITHUBA ---
+    function downloadJson() {
+      const cleanCopy = JSON.parse(JSON.stringify(treeData, (k, v) => k.startsWith('_') ? undefined : v));
+      const blob = new Blob([JSON.stringify(cleanCopy, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', downloadJson);
+    document.getElementById('bannerExportBtn').addEventListener('click', downloadJson);
+    document.getElementById('bannerResetBtn').addEventListener('click', () => {
+      if (confirm('Odrzucić lokalne zmiany i wczytać aktualny plik z GitHuba?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    });
+
+    // --- KAMERA: PAN, ZOOM I DOTYK ---
+    const viewport = document.getElementById('viewport');
+    const container = document.getElementById('canvas-container');
+
+    function applyTransform() {
+      viewport.setAttribute('transform', `translate(${transform.x}, ${transform.y}) scale(${transform.scale})`);
+    }
+
+    function focusOnPoint(worldX, worldY, targetScale = 1) {
+      transform.scale = targetScale;
+      transform.x = window.innerWidth / 2 - worldX * targetScale;
+      transform.y = window.innerHeight / 2 - worldY * targetScale;
+      applyTransform();
+    }
+
+    function fitTreeToScreen() {
+      const bbox = viewport.getBBox();
+      if (!bbox.width || !bbox.height) {
+        transform = { x: window.innerWidth / 2, y: window.innerHeight - 180, scale: 0.9 };
+        applyTransform();
+        return;
+      }
+      const pad = 90;
+      const scaleX = (window.innerWidth - pad * 2) / bbox.width;
+      const scaleY = (window.innerHeight - pad * 2) / bbox.height;
+      const scale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.22), 1.05);
+      transform.scale = scale;
+      transform.x = window.innerWidth / 2 - (bbox.x + bbox.width / 2) * scale;
+      transform.y = window.innerHeight / 2 - (bbox.y + bbox.height / 2) * scale + 25;
+      applyTransform();
+    }
+
+    container.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragMoved = false;
+      dragStart = { x: e.clientX - transform.x, y: e.clientY - transform.y };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx - transform.x, dy - transform.y) > 4) dragMoved = true;
+      transform.x = dx;
+      transform.y = dy;
+      applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+      const newScale = Math.min(Math.max(transform.scale * zoomFactor, 0.15), 2.5);
+      const mouseX = e.clientX;
+      const mouseY = e.clientY;
+      transform.x = mouseX - (mouseX - transform.x) * (newScale / transform.scale);
+      transform.y = mouseY - (mouseY - transform.y) * (newScale / transform.scale);
+      transform.scale = newScale;
+      applyTransform();
+    }, { passive: false });
+
+    // Obsługa dotyku na telefonach (przesuwanie i uszczypnięcie)
+    let lastTouchDist = null;
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragMoved = false;
+        dragStart = { x: e.touches[0].clientX - transform.x, y: e.touches[0].clientY - transform.y };
+      } else if (e.touches.length === 2) {
+        lastTouchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && isDragging) {
+        const dx = e.touches[0].clientX - dragStart.x;
+        const dy = e.touches[0].clientY - dragStart.y;
+        if (Math.hypot(dx - transform.x, dy - transform.y) > 5) dragMoved = true;
+        transform.x = dx;
+        transform.y = dy;
+        applyTransform();
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const factor = dist / lastTouchDist;
+        lastTouchDist = dist;
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const newScale = Math.min(Math.max(transform.scale * factor, 0.15), 2.5);
+        transform.x = midX - (midX - transform.x) * (newScale / transform.scale);
+        transform.y = midY - (midY - transform.y) * (newScale / transform.scale);
+        transform.scale = newScale;
+        applyTransform();
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchend', () => {
+      isDragging = false;
+      lastTouchDist = null;
+    });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      focusOnPoint((window.innerWidth / 2 - transform.x) / transform.scale, (window.innerHeight / 2 - transform.y) / transform.scale, Math.min(transform.scale * 1.25, 2.5));
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      focusOnPoint((window.innerWidth / 2 - transform.x) / transform.scale, (window.innerHeight / 2 - transform.y) / transform.scale, Math.max(transform.scale * 0.8, 0.15));
+    });
+    document.getElementById('fitBtn').addEventListener('click', fitTreeToScreen);
+
+    initData();
+  </script>
+</body>
+</html>
