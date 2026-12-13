@@ -1,0 +1,32 @@
+{
+  "title": "Drzewo Naszej Rodziny",
+  "root": {
+    "id": "root-prababcia",
+    "firstName": "Prababcia",
+    "lastName": "(kliknij aby wpisać)",
+    "collapsed": false,
+    "spouses": [
+      {
+        "id": "spouse-pradziadek",
+        "firstName": "Pradziadek",
+        "lastName": "(kliknij aby wpisać)"
+      }
+    ],
+    "children": [
+      {
+        "id": "child-babcia",
+        "firstName": "Babcia",
+        "lastName": "",
+        "collapsed": false,
+        "spouses": [
+          {
+            "id": "spouse-dziadek",
+            "firstName": "Dziadek",
+            "lastName": ""
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}
